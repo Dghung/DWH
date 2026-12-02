@@ -1,0 +1,21 @@
+﻿LegacyProvinceCode,LegacyProvinceName,SampleWardCode,SampleWardName,MappedNewWardCodes,MappedNewWardNames,NewProvinceCodes,NewProvinceNames,Status
+1,Thành phố Hà Nội,394,Xã Tân Hưng,430,Xã Đa Phúc,1,Thành phố Hà Nội,PASS
+1,Thành phố Hà Nội,9826,Xã Đồng Tháp,9784,Xã Đan Phượng,1,Thành phố Hà Nội,PASS
+1,Thành phố Hà Nội,10468,Xã Lê Thanh,10465,Xã Hồng Sơn,1,Thành phố Hà Nội,PASS
+1,Thành phố Hà Nội,10501,Xã Hợp Thanh,10441,Xã Mỹ Đức,1,Thành phố Hà Nội,PASS
+1,Thành phố Hà Nội,340,Phường Yên Sở,328|331|340|640,Phường Lĩnh Nam|Phường Hoàng Mai|Phường Yên Sở|Xã Thanh Trì,1,Thành phố Hà Nội,PASS
+19,Tỉnh Thái Nguyên,5587,Xã Bình Yên,5587,Xã Bình Yên,19,Tỉnh Thái Nguyên,PASS
+19,Tỉnh Thái Nguyên,5911,Xã Bàn Đạt,5917,Xã Tân Khánh,19,Tỉnh Thái Nguyên,PASS
+19,Tỉnh Thái Nguyên,5932,Xã Thượng Đình,5908|5941,Xã Phú Bình|Xã Điềm Thụy,19,Tỉnh Thái Nguyên,PASS
+19,Tỉnh Thái Nguyên,5878,Phường Đồng Tiến,5890,Phường Vạn Xuân,19,Tỉnh Thái Nguyên,PASS
+19,Tỉnh Thái Nguyên,5761,Thị trấn Hùng Sơn,5488,Xã Đại Phúc,19,Tỉnh Thái Nguyên,PASS
+26,Tỉnh Vĩnh Phúc,9130,Xã Vũ Di,9076,Xã Vĩnh Tường,25,Tỉnh Phú Thọ,PASS
+26,Tỉnh Vĩnh Phúc,9031,Xã Đồng Văn,9040,Xã Tề Lỗ,25,Tỉnh Phú Thọ,PASS
+26,Tỉnh Vĩnh Phúc,8971,Xã Phú Xuân,8971,Xã Xuân Lãng,25,Tỉnh Phú Thọ,PASS
+26,Tỉnh Vĩnh Phúc,8773,Xã Lãng Công,8773,Xã Yên Lãng,25,Tỉnh Phú Thọ,PASS
+26,Tỉnh Vĩnh Phúc,9097,Xã Sao Đại Việt,9106,Xã Vĩnh Thành,25,Tỉnh Phú Thọ,PASS
+27,Tỉnh Bắc Ninh,9466,Xã Cao Đức,9466,Xã Cao Đức,24,Thành phố Bắc Ninh,PASS
+27,Tỉnh Bắc Ninh,9463,Xã Giang Sơn,9487,Xã Đông Cứu,24,Thành phố Bắc Ninh,PASS
+27,Tỉnh Bắc Ninh,9358,Xã Tri Phương,9340,Xã Đại Đồng,24,Thành phố Bắc Ninh,PASS
+27,Tỉnh Bắc Ninh,9457,Xã Vạn Ninh,9466,Xã Cao Đức,24,Thành phố Bắc Ninh,PASS
+27,Tỉnh Bắc Ninh,9394,Phường Đình Bảng,9367,Phường Từ Sơn,24,Thành phố Bắc Ninh,PASS

@@ -1,0 +1,5 @@
+﻿LegacyProvinceCode,LegacyProvinceName,LocationCodes,SampledWardCount,SuccessfulWardCount,NewProvinceCode,NewProvinceName,Status
+1,Thành phố Hà Nội,N01-04,5,5,1,Thành phố Hà Nội,PASS
+19,Tỉnh Thái Nguyên,N01-03,5,5,19,Tỉnh Thái Nguyên,PASS
+26,Tỉnh Vĩnh Phúc,N01-02,5,5,25,Tỉnh Phú Thọ,PASS
+27,Tỉnh Bắc Ninh,N01-01,5,5,24,Thành phố Bắc Ninh,PASS
