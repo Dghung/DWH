@@ -1,0 +1,5 @@
+﻿LocationCode,LocationName,StationIcao,DistanceToStationKm,METAR_Eligible
+N01-01,Bắc Ninh,VVNB,28.32,True
+N01-02,Vĩnh Yên,VVNB,23.86,True
+N01-03,Thái Nguyên,VVNB,42.05,True
+N01-04,Sơn Tây,VVNB,32.35,True

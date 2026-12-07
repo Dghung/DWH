@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<job>
+  <name>J_LOAD_METAR</name>
+  <description>Load one AWC XML or IEM CSV and refresh impacted METAR daily facts.</description>
+  <directory>/</directory>
+  <parameters>
+      <parameter><name>METAR_FILE</name><default_value></default_value><description>File in the selected feed inbox</description></parameter>
+      <parameter><name>METAR_FEED</name><default_value>AWC</default_value><description>AWC or IEM</description></parameter>
+      <parameter><name>METAR_DATABASE</name><default_value>PJICO_DWH</default_value><description>Local SQL database</description></parameter>
+      <parameter><name>METAR_STAGING_ROOT</name><default_value></default_value><description>Optional separate staging root</description></parameter>
+  </parameters>
+  <entries>
+    <entry>
+      <name>Start</name><type>SPECIAL</type><start>Y</start><dummy>N</dummy><repeat>N</repeat>
+      <parallel>N</parallel><draw>Y</draw><nr>0</nr><xloc>96</xloc><yloc>144</yloc>
+    </entry>
+    <entry>
+      <name>T_LOAD_METAR</name><type>TRANS</type><specification_method>filename</specification_method>
+      <filename>${Internal.Job.Filename.Directory}/../Transformations/T_LOAD_METAR.ktr</filename>
+      <wait_until_finished>Y</wait_until_finished><run_configuration>Pentaho local</run_configuration>
+      <parameters>
+        <pass_all_parameters>Y</pass_all_parameters>
+        <parameter><name>METAR_FILE</name><value>${METAR_FILE}</value></parameter>
+        <parameter><name>METAR_FEED</name><value>${METAR_FEED}</value></parameter>
+        <parameter><name>METAR_DATABASE</name><value>${METAR_DATABASE}</value></parameter>
+        <parameter><name>METAR_STAGING_ROOT</name><value>${METAR_STAGING_ROOT}</value></parameter>
+      </parameters>
+      <parallel>N</parallel><draw>Y</draw><nr>0</nr><xloc>288</xloc><yloc>144</yloc>
+    </entry>
+  </entries>
+  <hops>
+    <hop><from>Start</from><to>T_LOAD_METAR</to><from_nr>0</from_nr><to_nr>0</to_nr><enabled>Y</enabled><evaluation>Y</evaluation><unconditional>Y</unconditional></hop>
+  </hops>
+</job>
