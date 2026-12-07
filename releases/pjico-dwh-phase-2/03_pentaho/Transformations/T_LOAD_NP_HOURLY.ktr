@@ -1,0 +1,96 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<transformation>
+  <info>
+    <name>T_LOAD_NP_HOURLY</name>
+    <description>Load one NASA POWER CSV and refresh affected daily facts.</description>
+    <trans_type>Normal</trans_type>
+    <directory>/</directory>
+    <parameters>
+      <parameter><name>NP_FILE</name><default_value/><description>CSV filename in staging/np/inbox</description></parameter>
+      <parameter><name>NP_CHANNEL</name><default_value>Periodic</default_value><description>Periodic or History</description></parameter>
+      <parameter><name>NP_LOCATION</name><default_value/><description>Location code if absent from the filename</description></parameter>
+      <parameter><name>NP_DATABASE</name><default_value>PJICO_DWH</default_value><description>Local SQL database</description></parameter>
+      <parameter><name>NP_STAGING_ROOT</name><default_value/><description>Optional separate NP staging root</description></parameter>
+    </parameters>
+  </info>
+  <order/>
+  <step>
+    <name>Run NP hourly and daily load</name>
+    <type>UserDefinedJavaClass</type>
+    <distribute>Y</distribute>
+    <copies>1</copies>
+    <partitioning><method>none</method></partitioning>
+    <definitions>
+      <definition>
+        <class_type>TRANSFORM_CLASS</class_type>
+        <class_name>Processor</class_name>
+        <class_source><![CDATA[
+import java.io.BufferedReader;
+import java.io.InputStreamReader;
+import java.net.URI;
+import java.nio.file.Path;
+import java.nio.file.Paths;
+import java.util.ArrayList;
+import java.util.List;
+
+public boolean processRow(StepMetaInterface smi, StepDataInterface sdi) throws KettleException {
+  String input = getVariable("NP_FILE", "");
+  if (input.trim().length() == 0) {
+    throw new KettleException("Set NP_FILE to a CSV in staging/np/inbox.");
+  }
+  String transformation = getTransMeta().getFilename();
+  Path transPath = transformation.startsWith("file:") ? Paths.get(URI.create(transformation))
+      : Paths.get(transformation);
+  Path script = transPath.toAbsolutePath().normalize()
+      .getParent().getParent().resolve("Load-NpHourly.ps1");
+  List arguments = new ArrayList();
+  arguments.add(Paths.get(System.getenv("SystemRoot"), "System32", "WindowsPowerShell",
+      "v1.0", "powershell.exe").toString());
+  arguments.add("-NoProfile");
+  arguments.add("-NonInteractive");
+  arguments.add("-File");
+  arguments.add(script.toString());
+  arguments.add("-InputFile");
+  arguments.add(input);
+  arguments.add("-Channel");
+  arguments.add(getVariable("NP_CHANNEL", "Periodic"));
+  arguments.add("-Database");
+  arguments.add(getVariable("NP_DATABASE", "PJICO_DWH"));
+  String location = getVariable("NP_LOCATION", "");
+  if (location.length() != 0) {
+    arguments.add("-LocationCode");
+    arguments.add(location);
+  }
+  String staging = getVariable("NP_STAGING_ROOT", "");
+  if (staging.length() != 0) {
+    arguments.add("-StagingRoot");
+    arguments.add(staging);
+  }
+  try {
+    Process process = new ProcessBuilder(arguments).redirectErrorStream(true).start();
+    BufferedReader output = new BufferedReader(new InputStreamReader(process.getInputStream()));
+    try {
+      String line;
+      while ((line = output.readLine()) != null) {
+        logBasic(line);
+      }
+    } finally {
+      output.close();
+    }
+    int status = process.waitFor();
+    if (status != 0) {
+      throw new KettleException("NP loader returned exit code " + status);
+    }
+  } catch (Exception failure) {
+    throw new KettleException("NP hourly/daily load failed", failure);
+  }
+  setOutputDone();
+  return false;
+}
+        ]]></class_source>
+      </definition>
+    </definitions>
+    <fields/>
+    <GUI><xloc>288</xloc><yloc>144</yloc><draw>Y</draw></GUI>
+  </step>
+</transformation>

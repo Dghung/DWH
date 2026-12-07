@@ -1,0 +1,84 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<transformation>
+  <info>
+    <name>T_LOAD_METAR</name>
+    <trans_type>Normal</trans_type>
+    <directory>/</directory>
+    <parameters>
+      <parameter><name>METAR_FILE</name><default_value></default_value><description>File in the selected feed inbox</description></parameter>
+      <parameter><name>METAR_FEED</name><default_value>AWC</default_value><description>AWC or IEM</description></parameter>
+      <parameter><name>METAR_DATABASE</name><default_value>PJICO_DWH</default_value><description>Local SQL database</description></parameter>
+      <parameter><name>METAR_STAGING_ROOT</name><default_value></default_value><description>Optional separate staging root</description></parameter>
+    </parameters>
+  </info>
+  <order/>
+  <step>
+    <name>Load METAR hourly and daily</name>
+    <type>UserDefinedJavaClass</type>
+    <copies>1</copies>
+    <definitions>
+      <definition>
+        <class_type>TRANSFORM_CLASS</class_type>
+        <class_name>Processor</class_name>
+        <class_source><![CDATA[
+import java.io.BufferedReader;
+import java.io.InputStreamReader;
+import java.net.URI;
+import java.nio.file.Path;
+import java.nio.file.Paths;
+import java.util.ArrayList;
+import java.util.List;
+
+public boolean processRow(StepMetaInterface smi, StepDataInterface sdi) throws KettleException {
+  String file = getVariable("METAR_FILE", "");
+  if (file.trim().length() == 0) {
+    throw new KettleException("Set METAR_FILE to a file in the selected feed inbox.");
+  }
+  String transFile = getTransMeta().getFilename();
+  Path path = transFile.startsWith("file:") ? Paths.get(URI.create(transFile)) : Paths.get(transFile);
+  Path script = path.toAbsolutePath().normalize().getParent().getParent().resolve("Load-Metar.ps1");
+  List args = new ArrayList();
+  args.add(Paths.get(System.getenv("SystemRoot"),"System32","WindowsPowerShell","v1.0","powershell.exe").toString());
+  args.add("-NoProfile");
+  args.add("-NonInteractive");
+  args.add("-File");
+  args.add(script.toString());
+  args.add("-InputFile");
+  args.add(file);
+  args.add("-Feed");
+  args.add(getVariable("METAR_FEED", "AWC"));
+  args.add("-Database");
+  args.add(getVariable("METAR_DATABASE", "PJICO_DWH"));
+  String staging = getVariable("METAR_STAGING_ROOT", "");
+  if (staging.length() != 0) {
+    args.add("-StagingRoot");
+    args.add(staging);
+  }
+  try {
+    Process process = new ProcessBuilder(args).redirectErrorStream(true).start();
+    BufferedReader output = new BufferedReader(new InputStreamReader(process.getInputStream()));
+    try {
+      String line;
+      while ((line = output.readLine()) != null) {
+        logBasic(line);
+      }
+    } finally {
+      output.close();
+    }
+    int status = process.waitFor();
+    if (status != 0) {
+      throw new KettleException("METAR loader returned exit code " + status);
+    }
+  } catch (Exception failure) {
+    throw new KettleException("METAR load failed", failure);
+  }
+  setOutputDone();
+  return false;
+}
+        ]]></class_source>
+      </definition>
+    </definitions>
+    <fields/>
+    <GUI><xloc>288</xloc><yloc>144</yloc><draw>Y</draw></GUI>
+  </step>
+</transformation>
