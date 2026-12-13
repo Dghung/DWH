@@ -1,0 +1,146 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<transformation>
+<info><name>T_LOAD_CONTRACT_INBOX</name><directory>/</directory><trans_type>Normal</trans_type><parameters><parameter><name>CONTRACT_DATABASE</name><default_value>PJICO_DWH</default_value><description/></parameter><parameter><name>CONTRACT_FILE</name><default_value></default_value><description/></parameter></parameters><unique_connections>N</unique_connections></info>
+
+<order></order>
+<step><name>Load each workbook and archive after commit</name><type>UserDefinedJavaClass</type><copies>1</copies>
+<definitions><definition><class_type>TRANSFORM_CLASS</class_type><class_name>Processor</class_name><class_source><![CDATA[
+import java.net.URI;
+import java.io.InputStream;
+import java.nio.file.DirectoryStream;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.nio.file.Paths;
+import java.security.MessageDigest;
+import java.time.LocalDate;
+import java.time.ZoneOffset;
+import java.time.format.DateTimeFormatter;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.List;
+import java.util.UUID;
+import java.util.zip.ZipEntry;
+import java.util.zip.ZipFile;
+import javax.xml.stream.XMLInputFactory;
+import javax.xml.stream.XMLStreamConstants;
+import javax.xml.stream.XMLStreamReader;
+import org.pentaho.di.core.plugins.PluginRegistry;
+import org.pentaho.di.core.plugins.StepPluginType;
+import org.pentaho.di.trans.Trans;
+import org.pentaho.di.trans.TransMeta;
+
+private String sha1(Path path) throws Exception {
+    byte[] hash=MessageDigest.getInstance("SHA-1").digest(Files.readAllBytes(path));
+    StringBuilder hex=new StringBuilder(40);
+    for (byte value:hash) hex.append(String.format("%02x",value & 255));
+    return hex.toString();
+}
+
+private String selectContractSheet(Path path) throws Exception {
+    String configured=getVariable("CONTRACT_SHEET","").trim();
+    String preferred=configured.isEmpty()?"HopDong":configured;
+    String firstSheet=null;
+    XMLInputFactory factory=XMLInputFactory.newFactory();
+    factory.setProperty(XMLInputFactory.SUPPORT_DTD,Boolean.FALSE);
+    factory.setProperty(XMLInputFactory.IS_SUPPORTING_EXTERNAL_ENTITIES,Boolean.FALSE);
+    ZipFile workbook=new ZipFile(path.toFile());
+    try {
+        ZipEntry entry=workbook.getEntry("xl/workbook.xml");
+        if(entry==null) throw new KettleException("Missing workbook metadata");
+        InputStream xml=workbook.getInputStream(entry);
+        try {
+            XMLStreamReader reader=factory.createXMLStreamReader(xml);
+            try {
+                while(reader.hasNext()) {
+                    if(reader.next()!=XMLStreamConstants.START_ELEMENT || !"sheet".equals(reader.getLocalName())) continue;
+                    String name=reader.getAttributeValue(null,"name");
+                    if(name==null || name.isEmpty()) continue;
+                    if(preferred.equalsIgnoreCase(name)) return name;
+                    if(firstSheet==null) firstSheet=name;
+                }
+            } finally {reader.close();}
+        } finally {xml.close();}
+    } finally {workbook.close();}
+    if(!configured.isEmpty()) throw new KettleException("Configured contract worksheet not found: "+configured);
+    if(firstSheet==null) throw new KettleException("No worksheet found in contract workbook");
+    return firstSheet;
+}
+
+public boolean processRow(StepMetaInterface smi, StepDataInterface sdi) throws KettleException {
+    String source=getTransMeta().getFilename();
+    Path base=(source.startsWith("file:")?Paths.get(URI.create(source)):Paths.get(source)).toAbsolutePath().getParent();
+    Path contracts=Paths.get(getVariable("STAGING_DIR")).resolve("hopdong");
+    Path inbox=contracts.resolve("inbox");
+    String filter=getVariable("CONTRACT_FILE","");
+    int failures=0;
+    try {
+        Files.createDirectories(inbox);
+        List<Path> files=new ArrayList<Path>();
+        DirectoryStream<Path> stream=Files.newDirectoryStream(inbox,"*.xlsx");
+        try {
+            for(Path file:stream) {
+                String name=file.getFileName().toString();
+                if(Files.isRegularFile(file) && !Files.isSymbolicLink(file) && !name.startsWith("~$")
+                   && (filter.isEmpty() || name.equals(filter))) files.add(file);
+            }
+        } finally {stream.close();}
+        if(!filter.isEmpty() && files.isEmpty()) throw new KettleException("Workbook not found in "+inbox);
+        Collections.sort(files);
+        for(Path input:files) {
+            String name=input.getFileName().toString();
+            try {
+                String digest=sha1(input);
+                TransMeta meta=new TransMeta(base.resolve("T_LOAD_DIM_CONTRACT.ktr").toString());
+                String sheet=selectContractSheet(input);
+                Object reader=meta.findStep("Microsoft Excel input").getStepMetaInterface();
+                reader.getClass().getMethod("setSheetName",String[].class)
+                    .invoke(reader,new Object[]{new String[]{sheet}});
+                reader.getClass().getMethod("setStartRow",int[].class)
+                    .invoke(reader,new Object[]{new int[]{0}});
+                reader.getClass().getMethod("setStartColumn",int[].class)
+                    .invoke(reader,new Object[]{new int[]{0}});
+                logBasic("Reading contract worksheet '"+sheet+"' from "+name);
+                Trans load=new Trans(meta);
+                load.setParentTrans(getTrans());
+                load.initializeVariablesFrom(getTrans());
+                load.setParameterValue("CONTRACT_DATABASE",getVariable("CONTRACT_DATABASE","PJICO_DWH"));
+                load.setParameterValue("CONTRACT_PATH",input.toAbsolutePath().toString());
+                load.setParameterValue("CONTRACT_FILE",name);
+                load.setParameterValue("LOADID",UUID.randomUUID().toString());
+                load.setParameterValue("FILEHASH",digest);
+                load.setParameterValue("FILESIZE",Long.toString(Files.size(input)));
+                Thread thread=Thread.currentThread();
+                ClassLoader original=thread.getContextClassLoader();
+                PluginRegistry registry=PluginRegistry.getInstance();
+                try {
+                    thread.setContextClassLoader(registry.getClassLoader(registry.getPlugin(StepPluginType.class,"ExcelInput")));
+                    load.execute(new String[0]);
+                    load.waitUntilFinished();
+                } finally {thread.setContextClassLoader(original);}
+                if(load.getErrors()>0 || load.isStopped()) throw new KettleException("Contract transaction failed");
+                if(!digest.equals(sha1(input))) throw new KettleException("Workbook changed during load");
+                String day=LocalDate.now(ZoneOffset.ofHours(7)).format(DateTimeFormatter.BASIC_ISO_DATE);
+                Path target=Files.createDirectories(contracts.resolve("processed").resolve(day)).resolve(name);
+                if(Files.exists(target)) {
+                    if(!sha1(target).equals(digest)) target=target.resolveSibling(name.substring(0,name.length()-5)+"_"+digest.substring(0,12)+".xlsx");
+                    else {
+                        Files.delete(input);
+                        logBasic("Archived identical contract replay: "+target);
+                        continue;
+                    }
+                }
+                Files.move(input,target);
+                logBasic("Committed contract workbook: "+target);
+            } catch(Exception error) {
+                logError("Contract workbook failed: "+name,error);
+                failures++;
+            }
+        }
+    } catch(Exception error) {throw new KettleException("Cannot process contract inbox",error);}
+    if(failures>0) throw new KettleException("Contract workbooks left in inbox: "+failures);
+    setOutputDone();
+    return false;
+}
+]]></class_source></definition></definitions>
+<GUI><xloc>120</xloc><yloc>140</yloc><draw>Y</draw></GUI></step>
+</transformation>

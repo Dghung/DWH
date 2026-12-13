@@ -1,0 +1,205 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<transformation>
+  <info>
+    <name>T_REGISTER_STAGING</name><trans_type>Normal</trans_type><directory>/</directory>
+    <parameters>
+      <parameter><name>STAGING_SOURCES</name><default_value>OM NP AWC IEM</default_value></parameter>
+      <parameter><name>STAGING_DATABASE</name><default_value>PJICO_DWH</default_value></parameter>
+    </parameters>
+  </info>
+  <order><hop><from>List staged weather files</from><to>Read staging parameters</to><enabled>Y</enabled></hop><hop><from>Read staging parameters</from><to>Read file metadata</to><enabled>Y</enabled></hop><hop><from>Read file metadata</from><to>Use selected sources</to><enabled>Y</enabled></hop><hop><from>Use selected sources</from><to>Calculate arrival SHA-1</to><enabled>Y</enabled></hop><hop><from>Calculate arrival SHA-1</from><to>Select SQL parameters</to><enabled>Y</enabled></hop><hop><from>Select SQL parameters</from><to>Register arrival</to><enabled>Y</enabled></hop></order>
+  <connection>
+    <name>PJICO_DWH</name>
+    <server>127.0.0.1</server>
+    <type>MSSQLNATIVE</type>
+    <access>Native</access>
+    <database>${STAGING_DATABASE}</database>
+    <port>1433</port>
+    <username/>
+    <password/>
+    <servername/>
+    <data_tablespace/>
+    <index_tablespace/>
+    <attributes>
+      <attribute>
+        <code>EXTRA_OPTION_MSSQLNATIVE.trustServerCertificate</code>
+        <attribute>true</attribute>
+      </attribute>
+      <attribute>
+        <code>FORCE_IDENTIFIERS_TO_LOWERCASE</code>
+        <attribute>N</attribute>
+      </attribute>
+      <attribute>
+        <code>FORCE_IDENTIFIERS_TO_UPPERCASE</code>
+        <attribute>N</attribute>
+      </attribute>
+      <attribute>
+        <code>IS_CLUSTERED</code>
+        <attribute>N</attribute>
+      </attribute>
+      <attribute>
+        <code>MSSQLUseIntegratedSecurity</code>
+        <attribute>true</attribute>
+      </attribute>
+      <attribute>
+        <code>MSSQL_DOUBLE_DECIMAL_SEPARATOR</code>
+        <attribute>N</attribute>
+      </attribute>
+      <attribute>
+        <code>PORT_NUMBER</code>
+        <attribute>1433</attribute>
+      </attribute>
+      <attribute>
+        <code>PRESERVE_RESERVED_WORD_CASE</code>
+        <attribute>Y</attribute>
+      </attribute>
+      <attribute>
+        <code>QUOTE_ALL_FIELDS</code>
+        <attribute>N</attribute>
+      </attribute>
+      <attribute>
+        <code>SUPPORTS_BOOLEAN_DATA_TYPE</code>
+        <attribute>Y</attribute>
+      </attribute>
+      <attribute>
+        <code>SUPPORTS_TIMESTAMP_DATA_TYPE</code>
+        <attribute>Y</attribute>
+      </attribute>
+      <attribute>
+        <code>USE_POOLING</code>
+        <attribute>N</attribute>
+      </attribute>
+    </attributes>
+  </connection>
+  <step>
+    <name>List staged weather files</name>
+    <type>GetFileNames</type>
+    <description/>
+    <distribute>Y</distribute>
+    <custom_distribution/>
+    <copies>1</copies>
+    <partitioning>
+      <method>none</method>
+      <schema_name/>
+    </partitioning>
+    <filter>
+      <filterfiletype>only_files</filterfiletype>
+    </filter>
+    <doNotFailIfNoFile>Y</doNotFailIfNoFile>
+    <rownum>N</rownum>
+    <isaddresult>Y</isaddresult>
+    <filefield>N</filefield>
+    <rownum_field/>
+    <filename_Field/>
+    <wildcard_Field/>
+    <exclude_wildcard_Field/>
+    <dynamic_include_subfolders>N</dynamic_include_subfolders>
+    <limit>0</limit>
+    <file><name>${STAGING_DIR}/om/inbox</name><filemask>^om_.*\.json$</filemask><exclude_filemask/><file_required>N</file_required><include_subfolders>N</include_subfolders><name>${STAGING_DIR}/np/inbox</name><filemask>^np_.*\.csv$</filemask><exclude_filemask/><file_required>N</file_required><include_subfolders>N</include_subfolders><name>${STAGING_DIR}/awc/inbox</name><filemask>^awc_.*\.xml$</filemask><exclude_filemask/><file_required>N</file_required><include_subfolders>N</include_subfolders><name>${STAGING_DIR}/iem/inbox</name><filemask>^iem_.*\.csv$</filemask><exclude_filemask/><file_required>N</file_required><include_subfolders>N</include_subfolders></file>
+    <attributes/>
+    <cluster_schema/>
+    <remotesteps>
+      <input>
+      </input>
+      <output>
+      </output>
+    </remotesteps>
+    <GUI>
+      <xloc>128</xloc>
+      <yloc>96</yloc>
+      <draw>Y</draw>
+    </GUI>
+  </step>
+  <step>
+    <name>Read staging parameters</name><type>GetVariable</type><copies>1</copies>
+    <fields><field><name>StageSources</name><variable>${STAGING_SOURCES}</variable><type>String</type><length>-1</length><precision>-1</precision></field></fields>
+    <GUI><xloc>144</xloc><yloc>176</yloc><draw>Y</draw></GUI>
+  </step>
+  <step>
+    <name>Read file metadata</name><type>ScriptValueMod</type><copies>1</copies><compatible>N</compatible>
+    <optimizationLevel>9</optimizationLevel>
+    <jsScripts><jsScript><jsScript_type>0</jsScript_type><jsScript_name>Read filename metadata</jsScript_name>
+      <jsScript_script><![CDATA[
+function timestamp(date, isEnd) {
+    var day = date.substring(0,4) + "-" + date.substring(4,6) + "-" + date.substring(6,8);
+    if (date.length == 11) {
+        return day + "T" + date.substring(9,11) + ":00:00";
+    }
+    return day + (isEnd ? "T23:59:59" : "T00:00:00");
+}
+var parts = /^(om|np|awc|iem)_[A-Za-z0-9-]+_(\d{8}(?:T\d{2})?)_(\d{8}(?:T\d{2})?)_\d{8}T\d{4}(?:_(?:periodic|history))?\.(?:json|csv|xml)$/i.exec(String(short_filename));
+var SourceCode = parts == null ? "" : parts[1].toUpperCase();
+var enabled = " " + String(StageSources).toUpperCase() + " ";
+var RegisterFile = parts != null && enabled.indexOf(" " + SourceCode + " ") >= 0 ? 1 : 0;
+var FromUtcText = parts == null ? null : timestamp(parts[2], false);
+var ToUtcText = parts == null ? null : timestamp(parts[3], true);
+      ]]></jsScript_script>
+    </jsScript></jsScripts>
+    <fields><field><name>RegisterFile</name><rename>RegisterFile</rename><type>Integer</type><length>-1</length><precision>-1</precision><replace>N</replace></field><field><name>SourceCode</name><rename>SourceCode</rename><type>String</type><length>-1</length><precision>-1</precision><replace>N</replace></field><field><name>FromUtcText</name><rename>FromUtcText</rename><type>String</type><length>-1</length><precision>-1</precision><replace>N</replace></field><field><name>ToUtcText</name><rename>ToUtcText</rename><type>String</type><length>-1</length><precision>-1</precision><replace>N</replace></field></fields><GUI><xloc>272</xloc><yloc>176</yloc><draw>Y</draw></GUI>
+  </step>
+  <step>
+    <name>Use selected sources</name><type>FilterRows</type><copies>1</copies>
+    <send_true_to>Calculate arrival SHA-1</send_true_to><send_false_to/>
+    <compare><condition><negated>N</negated><leftvalue>RegisterFile</leftvalue><function>=</function><rightvalue/>
+       <value><name>constant</name><type>Integer</type><text>1</text><length>-1</length><precision>0</precision><isnull>N</isnull></value>
+    </condition></compare>
+    <GUI><xloc>400</xloc><yloc>176</yloc><draw>Y</draw></GUI>
+  </step>
+  <step>
+    <name>Calculate arrival SHA-1</name>
+    <type>Calculator</type>
+    <description/>
+    <distribute>Y</distribute>
+    <custom_distribution/>
+    <copies>1</copies>
+    <partitioning>
+      <method>none</method>
+      <schema_name/>
+    </partitioning>
+    <failIfNoFile>Y</failIfNoFile>
+    <calculation>
+      <field_name>FileHash</field_name>
+      <calc_type>SHA1</calc_type>
+      <field_a>filename</field_a>
+      <field_b/>
+      <field_c/>
+      <value_type>String</value_type>
+      <value_length>40</value_length>
+      <value_precision>0</value_precision>
+      <remove>N</remove>
+      <conversion_mask/>
+      <decimal_symbol/>
+      <grouping_symbol/>
+      <currency_symbol/>
+    </calculation>
+    <attributes/>
+    <cluster_schema/>
+    <remotesteps>
+      <input>
+      </input>
+      <output>
+      </output>
+    </remotesteps>
+    <GUI>
+      <xloc>288</xloc>
+      <yloc>96</yloc>
+      <draw>Y</draw>
+    </GUI>
+  </step>
+  <step>
+    <name>Select SQL parameters</name><type>SelectValues</type><copies>1</copies>
+    <fields><field><name>SourceCode</name><rename/><length>-2</length><precision>-2</precision></field><field><name>short_filename</name><rename/><length>-2</length><precision>-2</precision></field><field><name>FileHash</name><rename/><length>-2</length><precision>-2</precision></field><field><name>size</name><rename/><length>-2</length><precision>-2</precision></field><field><name>FromUtcText</name><rename/><length>-2</length><precision>-2</precision></field><field><name>ToUtcText</name><rename/><length>-2</length><precision>-2</precision></field><select_unspecified>N</select_unspecified></fields>
+    <GUI><xloc>608</xloc><yloc>176</yloc><draw>Y</draw></GUI>
+  </step>
+  <step>
+    <name>Register arrival</name><type>TableInput</type><copies>1</copies><connection>PJICO_DWH</connection>
+    <sql>
+DECLARE @Source varchar(10)=?,@Filename nvarchar(260)=?,@Hash char(40)=?,@Size bigint=?,
+        @FromUtc datetime2(0)=CONVERT(datetime2(0),?,126),@ToUtc datetime2(0)=CONVERT(datetime2(0),?,126);
+EXEC etl.RegisterStagedFile @Source,@Filename,@Hash,@Size,@FromUtc,@ToUtc;
+SELECT CAST(1 AS int) AS Registered;
+    </sql>
+    <lookup>Select SQL parameters</lookup><execute_each_row>Y</execute_each_row><variables_active>N</variables_active>
+    <lazy_conversion_active>N</lazy_conversion_active><GUI><xloc>768</xloc><yloc>176</yloc><draw>Y</draw></GUI>
+  </step>
+</transformation>

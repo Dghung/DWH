@@ -1,0 +1,82 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<transformation>
+  <info>
+    <name>T_PROCESS_REFERENCE</name>
+    <trans_type>Normal</trans_type>
+    <directory>/</directory>
+    <parameters>
+      <parameter><name>STAGING_OPERATION</name><default_value>register</default_value></parameter>
+      <parameter><name>STAGING_SOURCES</name><default_value/></parameter>
+      <parameter><name>STAGING_DATABASE</name><default_value>PJICO_DWH</default_value></parameter>
+    </parameters>
+  </info>
+  <order/>
+  <step>
+    <name>Process staging arrivals</name>
+    <type>UserDefinedJavaClass</type>
+    <copies>1</copies>
+    <definitions>
+      <definition>
+        <class_type>TRANSFORM_CLASS</class_type>
+        <class_name>Processor</class_name>
+        <class_source><![CDATA[
+import java.io.BufferedReader;
+import java.io.InputStreamReader;
+import java.net.URI;
+import java.nio.file.Path;
+import java.nio.file.Paths;
+import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
+import java.util.List;
+
+public boolean processRow(StepMetaInterface smi, StepDataInterface sdi) throws KettleException {
+  String file = getTransMeta().getFilename();
+  Path path = file.startsWith("file:") ? Paths.get(URI.create(file)) : Paths.get(file);
+  Path script = path.toAbsolutePath().normalize().getParent().getParent().resolve("Staging.py");
+  List args = new ArrayList();
+  args.add(getVariable("PYTHON_EXECUTABLE", "python"));
+  args.add("-X");
+  args.add("utf8");
+  args.add(script.toString());
+  args.add("--staging");
+  args.add(getVariable("STAGING_DIR", "C:/staging"));
+  args.add("--database");
+  args.add(getVariable("STAGING_DATABASE", "PJICO_DWH"));
+  String operation = getVariable("STAGING_OPERATION", "register");
+  if (operation.equals("reference")) {
+    args.add("--reference-stamp");
+    args.add(getVariable("REFERENCE_STAMP", ""));
+  }
+  args.add(operation);
+  for (String source : getVariable("STAGING_SOURCES", "").split(" +")) {
+    if (source.length() > 0) {
+      args.add(source);
+    }
+  }
+  try {
+    Process process = new ProcessBuilder(args).redirectErrorStream(true).start();
+    BufferedReader output = new BufferedReader(new InputStreamReader(process.getInputStream(), StandardCharsets.UTF_8));
+    try {
+      String line;
+      while ((line = output.readLine()) != null) {
+        logBasic(line);
+      }
+    } finally {
+      output.close();
+    }
+    if (process.waitFor() != 0) {
+      throw new KettleException("Staging script reported an error");
+    }
+  } catch (Exception failure) {
+    throw new KettleException("Staging processing failed", failure);
+  }
+  setOutputDone();
+  return false;
+}
+        ]]></class_source>
+      </definition>
+    </definitions>
+    <fields/>
+    <GUI><xloc>288</xloc><yloc>144</yloc><draw>Y</draw></GUI>
+  </step>
+</transformation>

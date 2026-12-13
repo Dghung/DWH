@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<transformation>
+  <info><name>T_PREPARE_REFERENCE_DOWNLOAD</name><trans_type>Normal</trans_type><directory>/</directory></info>
+  <order/>
+  <step>
+    <name>Set UTC catalog file stamp</name><type>UserDefinedJavaClass</type><copies>1</copies>
+    <definitions><definition>
+      <class_type>TRANSFORM_CLASS</class_type><class_name>Processor</class_name>
+      <class_source><![CDATA[
+import java.time.ZonedDateTime;
+import java.time.ZoneOffset;
+import java.time.format.DateTimeFormatter;
+import java.nio.file.Files;
+import java.nio.file.Paths;
+
+public boolean processRow(StepMetaInterface smi, StepDataInterface sdi) throws KettleException {
+  String stamp = ZonedDateTime.now(ZoneOffset.UTC).format(DateTimeFormatter.ofPattern("yyyyMMdd'T'HHmmssSSSSSS"));
+  try {
+    String root = getVariable("STAGING_DIR", "C:/staging");
+    Files.createDirectories(Paths.get(root, "danhmuc", "inbox"));
+    Files.createDirectories(Paths.get(root, "danhmuc", "error"));
+    getTrans().getParentJob().setVariable("REFERENCE_STAMP", stamp);
+  } catch (Exception failure) {
+    throw new KettleException("Could not prepare reference staging", failure);
+  }
+  setOutputDone();
+  return false;
+}
+      ]]></class_source>
+    </definition></definitions>
+    <fields/><GUI><xloc>240</xloc><yloc>144</yloc><draw>Y</draw></GUI>
+  </step>
+</transformation>
