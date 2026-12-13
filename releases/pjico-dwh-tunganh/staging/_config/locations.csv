@@ -1,0 +1,5 @@
+LocationCode,LocationName,Lat,Long,StationIcao,ProvinceNameRaw
+N01-01,Bắc Ninh,21.186,106.076,VVNB,Bắc Ninh
+N01-02,Vĩnh Yên,21.310,105.597,VVNB,Vĩnh Phúc
+N01-03,Thái Nguyên,21.594,105.848,VVNB,T. Thái Nguyên
+N01-04,Sơn Tây,21.138,105.505,VVNB,HN

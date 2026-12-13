@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<job>
+  <name>J_LOAD_NP_HOURLY</name>
+  <description>Load one NASA POWER CSV and refresh affected daily facts.</description>
+  <directory>/</directory>
+  <parameters>
+    <parameter><name>NP_FILE</name><default_value/><description>CSV filename in staging/np/inbox</description></parameter>
+    <parameter><name>NP_CHANNEL</name><default_value>Periodic</default_value><description>Periodic or History</description></parameter>
+    <parameter><name>NP_LOCATION</name><default_value/><description>Location code if absent from the filename</description></parameter>
+    <parameter><name>NP_DATABASE</name><default_value>PJICO_DWH</default_value><description>Local SQL database</description></parameter>
+    <parameter><name>NP_STAGING_ROOT</name><default_value/><description>Optional separate NP staging root</description></parameter>
+  </parameters>
+  <entries>
+    <entry>
+      <name>Start</name><type>SPECIAL</type><start>Y</start><dummy>N</dummy><repeat>N</repeat>
+      <parallel>N</parallel><draw>Y</draw><nr>0</nr><xloc>96</xloc><yloc>144</yloc>
+    </entry>
+    <entry>
+      <name>T_LOAD_NP_HOURLY</name><type>TRANS</type>
+      <specification_method>filename</specification_method>
+      <filename>${Internal.Job.Filename.Directory}/../Transformations/T_LOAD_NP_HOURLY.ktr</filename>
+      <wait_until_finished>Y</wait_until_finished><run_configuration>Pentaho local</run_configuration>
+      <parameters>
+        <pass_all_parameters>Y</pass_all_parameters>
+        <parameter><name>NP_FILE</name><value>${NP_FILE}</value></parameter>
+        <parameter><name>NP_CHANNEL</name><value>${NP_CHANNEL}</value></parameter>
+        <parameter><name>NP_LOCATION</name><value>${NP_LOCATION}</value></parameter>
+        <parameter><name>NP_DATABASE</name><value>${NP_DATABASE}</value></parameter>
+        <parameter><name>NP_STAGING_ROOT</name><value>${NP_STAGING_ROOT}</value></parameter>
+      </parameters>
+      <parallel>N</parallel><draw>Y</draw><nr>0</nr><xloc>288</xloc><yloc>144</yloc>
+    </entry>
+  </entries>
+  <hops>
+    <hop><from>Start</from><to>T_LOAD_NP_HOURLY</to><from_nr>0</from_nr><to_nr>0</to_nr><enabled>Y</enabled><evaluation>Y</evaluation><unconditional>Y</unconditional></hop>
+  </hops>
+</job>

@@ -1,0 +1,71 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<transformation>
+<info><name>T_REFRESH_PAYOUT</name><directory>/</directory><trans_type>Normal</trans_type><parameters><parameter><name>CONTRACT_DATABASE</name><default_value>PJICO_DWH</default_value><description/></parameter></parameters><unique_connections>N</unique_connections></info>
+<connection>
+    <name>PJICO_DWH</name>
+    <server>127.0.0.1</server>
+    <type>MSSQLNATIVE</type>
+    <access>Native</access>
+    <database>${CONTRACT_DATABASE}</database>
+    <port>1433</port>
+    <username/>
+    <password/>
+    <servername/>
+    <data_tablespace/>
+    <index_tablespace/>
+    <attributes>
+      <attribute>
+        <code>EXTRA_OPTION_MSSQLNATIVE.trustServerCertificate</code>
+        <attribute>true</attribute>
+      </attribute>
+      <attribute>
+        <code>FORCE_IDENTIFIERS_TO_LOWERCASE</code>
+        <attribute>N</attribute>
+      </attribute>
+      <attribute>
+        <code>FORCE_IDENTIFIERS_TO_UPPERCASE</code>
+        <attribute>N</attribute>
+      </attribute>
+      <attribute>
+        <code>IS_CLUSTERED</code>
+        <attribute>N</attribute>
+      </attribute>
+      <attribute>
+        <code>MSSQLUseIntegratedSecurity</code>
+        <attribute>true</attribute>
+      </attribute>
+      <attribute>
+        <code>MSSQL_DOUBLE_DECIMAL_SEPARATOR</code>
+        <attribute>N</attribute>
+      </attribute>
+      <attribute>
+        <code>PORT_NUMBER</code>
+        <attribute>1433</attribute>
+      </attribute>
+      <attribute>
+        <code>PRESERVE_RESERVED_WORD_CASE</code>
+        <attribute>Y</attribute>
+      </attribute>
+      <attribute>
+        <code>QUOTE_ALL_FIELDS</code>
+        <attribute>N</attribute>
+      </attribute>
+      <attribute>
+        <code>SUPPORTS_BOOLEAN_DATA_TYPE</code>
+        <attribute>Y</attribute>
+      </attribute>
+      <attribute>
+        <code>SUPPORTS_TIMESTAMP_DATA_TYPE</code>
+        <attribute>Y</attribute>
+      </attribute>
+      <attribute>
+        <code>USE_POOLING</code>
+        <attribute>N</attribute>
+      </attribute>
+    </attributes>
+  </connection>
+<order></order>
+<step><name>Refresh FactPayoutEvent</name><type>ExecSQL</type><copies>1</copies>
+<connection>PJICO_DWH</connection><execute_each_row>N</execute_each_row><single_statement>Y</single_statement><replace_variables>N</replace_variables><quoteString>N</quoteString><set_params>N</set_params><sql>EXEC etl.usp_RefreshPayoutEvent @EmitResult=0;</sql>
+<GUI><xloc>200</xloc><yloc>145</yloc><draw>Y</draw></GUI></step>
+</transformation>

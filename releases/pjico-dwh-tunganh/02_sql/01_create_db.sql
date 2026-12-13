@@ -1,0 +1,5 @@
+:ON ERROR EXIT
+IF DB_ID(N'PJICO_DWH') IS NULL
+    CREATE DATABASE PJICO_DWH;
+GO
+:r PJICO_DWH/sql/01_create_schemas.sql

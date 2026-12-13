@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<job><name>J_LOAD_DIM_CONTRACT</name><directory>/</directory><parameters><parameter><name>CONTRACT_DATABASE</name><default_value>PJICO_DWH</default_value><description/></parameter><parameter><name>CONTRACT_FILE</name><default_value></default_value><description/></parameter></parameters>
+<entries><entry><name>Start</name><type>SPECIAL</type><start>Y</start><dummy>N</dummy><repeat>N</repeat><draw>Y</draw><nr>0</nr><xloc>100</xloc><yloc>140</yloc></entry>
+<entry><name>Load contract inbox</name><type>TRANS</type><specification_method>filename</specification_method><filename>${Internal.Job.Filename.Directory}/../Transformations/T_LOAD_CONTRACT_INBOX.ktr</filename><wait_until_finished>Y</wait_until_finished><run_configuration>Pentaho local</run_configuration><parameters><pass_all_parameters>Y</pass_all_parameters><parameter><name>CONTRACT_DATABASE</name><value>${CONTRACT_DATABASE}</value></parameter><parameter><name>CONTRACT_FILE</name><value>${CONTRACT_FILE}</value></parameter></parameters><draw>Y</draw><nr>0</nr><xloc>280</xloc><yloc>140</yloc></entry></entries>
+<hops><hop><from>Start</from><to>Load contract inbox</to><from_nr>0</from_nr><to_nr>0</to_nr><enabled>Y</enabled><evaluation>Y</evaluation><unconditional>Y</unconditional></hop></hops>
+</job>

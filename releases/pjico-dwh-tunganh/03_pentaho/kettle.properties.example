@@ -1,0 +1,4 @@
+STAGING_DIR=C:/staging
+
+# Optional: specific workbook tab. Leave blank to prefer HopDong, then the first worksheet.
+# CONTRACT_SHEET=HopDong

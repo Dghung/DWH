@@ -1,0 +1,86 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<transformation>
+<info><name>T_LOAD_DIM_CONTRACT</name><directory>/</directory><trans_type>Normal</trans_type><parameters><parameter><name>CONTRACT_DATABASE</name><default_value>PJICO_DWH</default_value><description/></parameter><parameter><name>CONTRACT_PATH</name><default_value></default_value><description/></parameter><parameter><name>CONTRACT_FILE</name><default_value></default_value><description/></parameter><parameter><name>LOADID</name><default_value></default_value><description/></parameter><parameter><name>FILEHASH</name><default_value></default_value><description/></parameter><parameter><name>FILESIZE</name><default_value></default_value><description/></parameter></parameters><unique_connections>Y</unique_connections></info>
+<connection>
+    <name>PJICO_DWH</name>
+    <server>127.0.0.1</server>
+    <type>MSSQLNATIVE</type>
+    <access>Native</access>
+    <database>${CONTRACT_DATABASE}</database>
+    <port>1433</port>
+    <username/>
+    <password/>
+    <servername/>
+    <data_tablespace/>
+    <index_tablespace/>
+    <attributes>
+      <attribute>
+        <code>EXTRA_OPTION_MSSQLNATIVE.trustServerCertificate</code>
+        <attribute>true</attribute>
+      </attribute>
+      <attribute>
+        <code>FORCE_IDENTIFIERS_TO_LOWERCASE</code>
+        <attribute>N</attribute>
+      </attribute>
+      <attribute>
+        <code>FORCE_IDENTIFIERS_TO_UPPERCASE</code>
+        <attribute>N</attribute>
+      </attribute>
+      <attribute>
+        <code>IS_CLUSTERED</code>
+        <attribute>N</attribute>
+      </attribute>
+      <attribute>
+        <code>MSSQLUseIntegratedSecurity</code>
+        <attribute>true</attribute>
+      </attribute>
+      <attribute>
+        <code>MSSQL_DOUBLE_DECIMAL_SEPARATOR</code>
+        <attribute>N</attribute>
+      </attribute>
+      <attribute>
+        <code>PORT_NUMBER</code>
+        <attribute>1433</attribute>
+      </attribute>
+      <attribute>
+        <code>PRESERVE_RESERVED_WORD_CASE</code>
+        <attribute>Y</attribute>
+      </attribute>
+      <attribute>
+        <code>QUOTE_ALL_FIELDS</code>
+        <attribute>N</attribute>
+      </attribute>
+      <attribute>
+        <code>SUPPORTS_BOOLEAN_DATA_TYPE</code>
+        <attribute>Y</attribute>
+      </attribute>
+      <attribute>
+        <code>SUPPORTS_TIMESTAMP_DATA_TYPE</code>
+        <attribute>Y</attribute>
+      </attribute>
+      <attribute>
+        <code>USE_POOLING</code>
+        <attribute>N</attribute>
+      </attribute>
+    </attributes>
+  </connection>
+<order><hop><from>Microsoft Excel input</from><to>Attach load id</to><enabled>Y</enabled></hop><hop><from>Attach load id</from><to>Stage contract rows</to><enabled>Y</enabled></hop><hop><from>Read load arguments</from><to>Wait for staged contracts</to><enabled>Y</enabled></hop><hop><from>Wait for staged contracts</from><to>Apply SCD Type 1 and 2</to><enabled>Y</enabled></hop></order>
+<step><name>Microsoft Excel input</name><type>ExcelInput</type><copies>1</copies>
+<spreadsheet_type>SAX_POI</spreadsheet_type><header>Y</header><noempty>Y</noempty><stoponempty>N</stoponempty><strict_types>N</strict_types><encoding>UTF-8</encoding><file><name>${CONTRACT_PATH}</name><filemask/><exclude_filemask/><file_required>Y</file_required><include_subfolders>N</include_subfolders></file><sheets/><fields><field><name>SoHopDong</name><type>String</type><length>-1</length><precision>-1</precision><trim_type>both</trim_type><repeat>N</repeat></field><field><name>KhachHang</name><type>String</type><length>-1</length><precision>-1</precision><trim_type>both</trim_type><repeat>N</repeat></field><field><name>MaDiem</name><type>String</type><length>-1</length><precision>-1</precision><trim_type>both</trim_type><repeat>N</repeat></field><field><name>SanPham</name><type>String</type><length>-1</length><precision>-1</precision><trim_type>both</trim_type><repeat>N</repeat></field><field><name>SoTienBaoHiem</name><type>BigNumber</type><length>-1</length><precision>-1</precision><trim_type>both</trim_type><repeat>N</repeat></field><field><name>NgayHieuLuc</name><type>Date</type><length>-1</length><precision>-1</precision><trim_type>both</trim_type><repeat>N</repeat></field><field><name>NgayHetHan</name><type>Date</type><length>-1</length><precision>-1</precision><trim_type>both</trim_type><repeat>N</repeat></field><field><name>NgayCapNhat</name><type>Date</type><length>-1</length><precision>-1</precision><trim_type>both</trim_type><repeat>N</repeat></field></fields>
+<GUI><xloc>120</xloc><yloc>140</yloc><draw>Y</draw></GUI></step>
+<step><name>Attach load id</name><type>GetVariable</type><copies>1</copies>
+<fields><field><name>LoadId</name><variable>${LOADID}</variable><type>String</type><length>-1</length><precision>-1</precision><trim_type>none</trim_type></field></fields>
+<GUI><xloc>330</xloc><yloc>140</yloc><draw>Y</draw></GUI></step>
+<step><name>Stage contract rows</name><type>TableOutput</type><copies>1</copies>
+<connection>PJICO_DWH</connection><schema>etl</schema><table>StgContract</table><commit>1000</commit><truncate>N</truncate><use_batch>N</use_batch><ignore_errors>N</ignore_errors><specify_fields>Y</specify_fields><fields><field><column_name>SoHopDong</column_name><stream_name>SoHopDong</stream_name></field><field><column_name>KhachHang</column_name><stream_name>KhachHang</stream_name></field><field><column_name>MaDiem</column_name><stream_name>MaDiem</stream_name></field><field><column_name>SanPham</column_name><stream_name>SanPham</stream_name></field><field><column_name>SoTienBaoHiem</column_name><stream_name>SoTienBaoHiem</stream_name></field><field><column_name>NgayHieuLuc</column_name><stream_name>NgayHieuLuc</stream_name></field><field><column_name>NgayHetHan</column_name><stream_name>NgayHetHan</stream_name></field><field><column_name>NgayCapNhat</column_name><stream_name>NgayCapNhat</stream_name></field><field><column_name>LoadId</column_name><stream_name>LoadId</stream_name></field></fields>
+<GUI><xloc>530</xloc><yloc>140</yloc><draw>Y</draw></GUI></step>
+<step><name>Read load arguments</name><type>GetVariable</type><copies>1</copies>
+<fields><field><name>Contract_File</name><variable>${CONTRACT_FILE}</variable><type>String</type><length>-1</length><precision>-1</precision><trim_type>none</trim_type></field><field><name>LoadId</name><variable>${LOADID}</variable><type>String</type><length>-1</length><precision>-1</precision><trim_type>none</trim_type></field><field><name>FileHash</name><variable>${FILEHASH}</variable><type>String</type><length>-1</length><precision>-1</precision><trim_type>none</trim_type></field><field><name>FileSize</name><variable>${FILESIZE}</variable><type>Integer</type><length>-1</length><precision>-1</precision><trim_type>none</trim_type></field></fields>
+<GUI><xloc>120</xloc><yloc>285</yloc><draw>Y</draw></GUI></step>
+<step><name>Wait for staged contracts</name><type>BlockUntilStepsFinish</type><copies>1</copies>
+<steps><step><name>Stage contract rows</name><CopyNr>0</CopyNr></step></steps>
+<GUI><xloc>450</xloc><yloc>285</yloc><draw>Y</draw></GUI></step>
+<step><name>Apply SCD Type 1 and 2</name><type>ExecSQL</type><copies>1</copies>
+<connection>PJICO_DWH</connection><execute_each_row>Y</execute_each_row><single_statement>Y</single_statement><replace_variables>N</replace_variables><quoteString>N</quoteString><set_params>Y</set_params><sql>EXEC etl.usp_LoadDimContract @FileName=?, @LoadId=?, @FileHash=?, @FileSize=?, @EmitResult=0;</sql><arguments><argument><name>Contract_File</name></argument><argument><name>LoadId</name></argument><argument><name>FileHash</name></argument><argument><name>FileSize</name></argument></arguments>
+<GUI><xloc>720</xloc><yloc>290</yloc><draw>Y</draw></GUI></step>
+</transformation>

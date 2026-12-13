@@ -1,0 +1,122 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<transformation>
+  <info><name>T_LOAD_WEATHER_INBOX</name><trans_type>Normal</trans_type><parameters><parameter><name>WEATHER_LOAD_SOURCE</name><default_value/><description>Limit to one inbox when requested</description></parameter></parameters><directory>/</directory></info>
+  <order/>
+  <step>
+    <name>Load each source file in its own batch</name><type>UserDefinedJavaClass</type><copies>1</copies>
+    <definitions><definition>
+      <class_type>TRANSFORM_CLASS</class_type><class_name>Processor</class_name>
+      <class_source><![CDATA[
+import java.net.URI;
+import java.nio.file.DirectoryStream;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.nio.file.Paths;
+import java.time.LocalDate;
+import java.time.format.DateTimeFormatter;
+import java.time.temporal.ChronoUnit;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.List;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
+import org.pentaho.di.job.Job;
+import org.pentaho.di.job.JobMeta;
+
+public boolean processRow(StepMetaInterface smi, StepDataInterface sdi) throws KettleException {
+  String file = getTransMeta().getFilename();
+  Path path = file.startsWith("file:") ? Paths.get(URI.create(file)) : Paths.get(file);
+  Path jobs = path.toAbsolutePath().normalize().getParent().getParent().resolve("Jobs");
+  Path staging = Paths.get(getVariable("STAGING_DIR", "C:/staging"));
+  String[] sources = {"om", "np", "iem", "awc"};
+  String filter = getVariable("WEATHER_LOAD_SOURCE", "");
+  int failures = 0;
+  for (String source : sources) {
+    if (!filter.isEmpty() && !source.equals(filter)) continue;
+    Path inbox = staging.resolve(source).resolve("inbox");
+    List<Path> files = new ArrayList<Path>();
+    String suffix = source.equals("om") ? "json" : source.equals("awc") ? "xml" : "csv";
+    try {
+      DirectoryStream<Path> listed = Files.newDirectoryStream(inbox, source + "_*." + suffix);
+      try {
+        for (Path input : listed) {
+          if (Files.isRegularFile(input) && !Files.isSymbolicLink(input)) {
+            files.add(input);
+          }
+        }
+      } finally {
+        listed.close();
+      }
+    } catch (Exception error) {
+      logError("Could not list " + inbox, error);
+      failures++;
+      continue;
+    }
+    Collections.sort(files);
+    for (Path input : files) {
+      try {
+        loadFile(jobs, source, input.getFileName().toString());
+        if (Files.exists(input)) {
+          throw new KettleException("Expected loaded or duplicate file to leave inbox");
+        }
+      } catch (Exception error) {
+        logError("Load failed for " + input, error);
+        failures++;
+      }
+    }
+  }
+  if (failures > 0) {
+    throw new KettleException("Files or inboxes needing recovery: " + failures);
+  }
+  setOutputDone();
+  return false;
+}
+
+private void loadFile(Path jobs, String source, String name) throws Exception {
+  String jobName = source.equals("om") ? "J_LOAD_OM_HOURLY"
+      : source.equals("np") ? "J_LOAD_NP_HOURLY" : "J_LOAD_METAR";
+  JobMeta meta = new JobMeta(jobs.resolve(jobName + ".kjb").toString(), null);
+  String inputParameter = source.equals("om") ? "OM_FILE" : source.equals("np") ? "NP_FILE" : "METAR_FILE";
+  String channelParameter = source.equals("np") ? "NP_CHANNEL" : "METAR_FEED";
+  String channel = source.equals("np") ? npChannel(name) : source.toUpperCase(java.util.Locale.ROOT);
+  meta.setParameterValue(inputParameter, name);
+  if (!source.equals("om")) {
+    meta.setParameterValue(channelParameter, channel);
+  }
+  Job child = new Job(null, meta, getTrans());
+  child.initializeVariablesFrom(getTrans());
+  child.setParentTrans(getTrans());
+  child.setParameterValue(inputParameter, name);
+  child.setVariable(inputParameter, name);
+  if (!source.equals("om")) {
+    child.setParameterValue(channelParameter, channel);
+    child.setVariable(channelParameter, channel);
+  }
+  child.activateParameters();
+  child.start();
+  child.waitUntilFinished();
+  if (child.getResult() == null || !child.getResult().getResult() || child.getResult().getNrErrors() > 0) {
+    throw new KettleException(jobName + " failed");
+  }
+}
+
+private String npChannel(String name) throws KettleException {
+  if (name.endsWith("_history.csv")) {
+    return "History";
+  }
+  if (name.endsWith("_periodic.csv")) {
+    return "Periodic";
+  }
+  Matcher window = Pattern.compile("^np_[^_]+_(\\d{8})_(\\d{8})_").matcher(name);
+  if (!window.find()) {
+    throw new KettleException("Invalid NP file name: " + name);
+  }
+  LocalDate start = LocalDate.parse(window.group(1), DateTimeFormatter.BASIC_ISO_DATE);
+  LocalDate end = LocalDate.parse(window.group(2), DateTimeFormatter.BASIC_ISO_DATE);
+  return ChronoUnit.DAYS.between(start, end) <= 14 ? "Periodic" : "History";
+}
+      ]]></class_source>
+    </definition></definitions>
+    <fields/><GUI><xloc>224</xloc><yloc>144</yloc><draw>Y</draw></GUI>
+  </step>
+</transformation>

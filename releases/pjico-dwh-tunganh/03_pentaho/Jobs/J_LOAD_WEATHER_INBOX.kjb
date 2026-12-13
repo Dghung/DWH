@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<job>
+  <name>J_LOAD_WEATHER_INBOX</name>
+  <directory>/</directory>
+  <entries>
+    <entry><name>Start</name><type>SPECIAL</type><start>Y</start><dummy>N</dummy><repeat>N</repeat><draw>Y</draw><nr>0</nr><xloc>96</xloc><yloc>144</yloc></entry>
+    <entry>
+      <name>T_LOAD_WEATHER_INBOX</name><type>TRANS</type><specification_method>filename</specification_method>
+      <filename>${Internal.Entry.Current.Directory}/../Transformations/T_LOAD_WEATHER_INBOX.ktr</filename>
+      <wait_until_finished>Y</wait_until_finished><run_configuration>Pentaho local</run_configuration>
+      <draw>Y</draw><nr>0</nr><xloc>288</xloc><yloc>144</yloc>
+    </entry>
+  </entries>
+  <hops>
+    <hop><from>Start</from><to>T_LOAD_WEATHER_INBOX</to><from_nr>0</from_nr><to_nr>0</to_nr><enabled>Y</enabled><evaluation>Y</evaluation><unconditional>Y</unconditional></hop>
+  </hops>
+</job>
